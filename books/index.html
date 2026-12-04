@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Books</title>
+<style>
+  body { font: 17px/1.45 -apple-system, system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: #0f1115; color: #e8eaed; }
+  .card { max-width: 380px; padding: 28px; text-align: center; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { color: #a9b0bb; margin: 0 0 18px; }
+  button { font: inherit; padding: 10px 22px; border-radius: 10px; border: 0; background: #2f6fed; color: #fff; }
+  .spin { width: 28px; height: 28px; border: 3px solid #333; border-top-color: #2f6fed; border-radius: 50%;
+          animation: s 0.8s linear infinite; margin: 0 auto 14px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="card" id="card"><div class="spin"></div><h1>Connecting…</h1><p>Finding your computer.</p></div>
+<script>
+const GIST = "6b1ef12af4f06c036e5a0038f9c58900";
+const card = document.getElementById("card");
+function show(title, msg) {
+  card.innerHTML = `<h1>${title}</h1><p>${msg}</p><button onclick="location.reload()">Try again</button>`;
+}
+async function currentURL() {
+  try {
+    const r = await fetch(`https://api.github.com/gists/${GIST}`, { cache: "no-store" });
+    if (r.ok) { const g = await r.json(); return JSON.parse(g.files["accountant.json"].content).url; }
+  } catch (e) {}
+  const r = await fetch(`https://gist.githubusercontent.com/pgbrooks2206-sketch/${GIST}/raw/accountant.json?t=${Date.now()}`, { cache: "no-store" });
+  return (await r.json()).url;
+}
+async function reachable(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try { await fetch(url + "/manifest.webmanifest?t=" + Date.now(), { mode: "no-cors", signal: ctl.signal, cache: "no-store" }); return true; }
+  catch (e) { return false; }
+  finally { clearTimeout(t); }
+}
+(async () => {
+  let url;
+  try { url = await currentURL(); } catch (e) {}
+  if (!url) return show("Can't find your computer", "Check your internet connection and try again.");
+  if (await reachable(url)) return location.replace(url);
+  show("Your computer is off or offline", "Turn on the Ghost PC (and make sure it's online), wait a minute, then try again.");
+})();
+</script>
+</body>
+</html>
